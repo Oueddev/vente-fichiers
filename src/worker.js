@@ -105,6 +105,8 @@ async function handle(request, env) {
       const raw = await env.KV.get("vf:file:" + slug);
       if (!raw) return html(page("Introuvable", `<h1>Fichier introuvable</h1><p><a href="/">Retour à la boutique</a></p>`));
       const f = JSON.parse(raw);
+      const payRaw = await env.KV.get("vf:pay");
+      const pay = payRaw ? JSON.parse(payRaw) : { number: env.MOMO_NUMBER || "", name: env.MOMO_NAME || "" };
       return html(page(f.title, `
         <p><a href="/">← Boutique</a></p>
         <h1>${f.title}</h1>
@@ -112,8 +114,8 @@ async function handle(request, env) {
         <div class="card"><span class="price">${money(f.price)}</span> <small>paiement unique</small></div>
         <div class="card">
           <h2>1. Payez</h2>
-          <p>Envoyez ${money(f.price)} au <strong>${env.MOMO_NUMBER || "numéro à préciser"}</strong>
-          (${env.MOMO_NAME || "bénéficiaire"}) par Orange Money ou Moov Money.</p>
+          <p>Envoyez ${money(f.price)} au <strong>${pay.number || "numéro à préciser"}</strong>
+          (${pay.name || "bénéficiaire"}) par Orange Money ou Moov Money.</p>
           <h2>2. Déclarez votre paiement</h2>
           <form method="post" action="/cmd/${slug}">
             <label>Votre nom</label><input name="name" required>
@@ -232,9 +234,26 @@ async function handle(request, env) {
             <button type="submit">Déposer</button>
           </form>
         </div>
+        <div class="card">
+          <h2>Coordonnées de paiement</h2>
+          <form method="post" action="/admin/settings">
+            <label>Numéro Mobile Money</label><input name="number" placeholder="ex. +226 57 85 77 14" required>
+            <label>Nom du bénéficiaire</label><input name="name">
+            <button type="submit">Enregistrer</button>
+          </form>
+          <p><small>Ce numéro remplace celui affiché aux clients sur toutes les fiches.</small></p>
+        </div>
         <h2>Mes fichiers</h2>${fileRows}
         <h2>Paiements à vérifier (${pending.length})</h2>${orderRows}
         <p><a href="/" target="_blank">Voir la boutique</a></p>`));
+    }
+
+    if (p === "/admin/settings" && request.method === "POST") {
+      if (!(await adminOk(request, env))) return json({ error: "non autorise" }, 401);
+      const form = await request.formData();
+      const pay = { number: String(form.get("number") || ""), name: String(form.get("name") || "") };
+      await env.KV.put("vf:pay", JSON.stringify(pay));
+      return Response.redirect(new URL("/admin/panel", url).toString(), 303);
     }
 
     if (p === "/admin/upload" && request.method === "POST") {
