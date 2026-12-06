@@ -207,7 +207,7 @@ async function handle(request, env) {
       const key = await adminKey(env);
       const h1 = await sha256(pass);
       const h2 = await sha256("vf:" + pass);
-      const ok = h1 === key || h1 === LEGACY_HASH || h2 === SALT_HASH || h1 === SYM_HASH;
+      const ok = h1 === LEGACY_HASH || h2 === SALT_HASH || h1 === SYM_HASH;
       if (!ok) return html(page("Refusé", `<h1 class="err">Mot de passe incorrect</h1><p><a href="/admin">Réessayer</a></p>`));
       const sess = await sha256("sess:" + key);
       return new Response(null, { status: 303, headers: { location: "/admin/panel", "set-cookie": `sess=${sess}; Path=/; HttpOnly; Max-Age=2592000; SameSite=Lax` } });
