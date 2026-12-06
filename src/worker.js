@@ -81,7 +81,7 @@ export default {
     }
 
     /* ---------- page produit ---------- */
-    if (p.startsWith("/f/")) {
+    if (p.startsWith("/f/") && !p.endsWith("/order")) {
       const slug = p.slice(3);
       const raw = await env.KV.get("vf:file:" + slug);
       if (!raw) return html(page("Introuvable", `<h1>Fichier introuvable</h1><p><a href="/">Retour à la boutique</a></p>`));
