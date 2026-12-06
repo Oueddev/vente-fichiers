@@ -250,8 +250,8 @@ async function handle(request, env) {
 
     if (p === "/admin/settings" && request.method === "POST") {
       if (!(await adminOk(request, env))) return json({ error: "non autorise" }, 401);
-      const form = await request.formData();
-      const pay = { number: String(form.get("number") || ""), name: String(form.get("name") || "") };
+      const paramsPay = new URLSearchParams(await request.text());
+      const pay = { number: String(paramsPay.get("number") || ""), name: String(paramsPay.get("name") || "") };
       await env.KV.put("vf:pay", JSON.stringify(pay));
       return Response.redirect(new URL("/admin/panel", url).toString(), 303);
     }
@@ -303,18 +303,6 @@ async function handle(request, env) {
       o.status = "valide"; o.validatedAt = Date.now();
       await env.KV.put("vf:order:" + token, JSON.stringify(o), { expirationTtl: 60 * 60 * 24 * 30 });
       return Response.redirect(new URL("/admin/panel", url).toString(), 303);
-    }
-
-    if (p === "/api/debug") {
-      const out = { hasKV: !!env.KV, keys: [], wrote: null, read: null, err: null };
-      try {
-        await env.KV.put("vf:debug", "ok-" + Date.now());
-        out.wrote = "vf:debug";
-        out.read = await env.KV.get("vf:debug");
-        const l = await env.KV.list({ prefix: "vf:", limit: 20 });
-        out.keys = l.keys.map(k => k.name);
-      } catch (e) { out.err = String(e && e.message || e); }
-      return json(out);
     }
 
     if (p === "/api/health") return json({ ok: true });
