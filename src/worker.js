@@ -267,6 +267,18 @@ export default {
       return Response.redirect(new URL("/admin/panel", url).toString(), 303);
     }
 
+    if (p === "/api/debug") {
+      const out = { hasKV: !!env.KV, keys: [], wrote: null, read: null, err: null };
+      try {
+        await env.KV.put("vf:debug", "ok-" + Date.now());
+        out.wrote = "vf:debug";
+        out.read = await env.KV.get("vf:debug");
+        const l = await env.KV.list({ prefix: "vf:", limit: 20 });
+        out.keys = l.keys.map(k => k.name);
+      } catch (e) { out.err = String(e && e.message || e); }
+      return json(out);
+    }
+
     if (p === "/api/health") return json({ ok: true });
     return new Response("Introuvable", { status: 404 });
   }
