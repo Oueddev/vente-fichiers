@@ -55,8 +55,7 @@ async function adminOk(req, env) {
   return c === expect;
 }
 
-export default {
-  async fetch(request, env) {
+async function handle(request, env) {
     const url = new URL(request.url);
     const p = url.pathname;
     if (request.method === "OPTIONS") return new Response(null, { headers: JSONH });
@@ -281,5 +280,11 @@ export default {
 
     if (p === "/api/health") return json({ ok: true });
     return new Response("Introuvable", { status: 404 });
+}
+
+export default {
+  async fetch(request, env) {
+    try { return await handle(request, env); }
+    catch (e) { return json({ error: String((e && e.message) || e) }, 500); }
   }
 };
