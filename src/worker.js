@@ -63,7 +63,7 @@ export default {
 
     /* ---------- boutique publique ---------- */
     if (p === "/" || p === "/index.html") {
-      const list = await env.KV.list({ prefix: "file:", limit: 100 });
+      const list = await env.KV.list({ prefix: "vf:file:", limit: 100 });
       const items = [];
       for (const k of list.keys) {
         const raw = await env.KV.get(k.name);
@@ -83,7 +83,7 @@ export default {
     /* ---------- page produit ---------- */
     if (p.startsWith("/f/")) {
       const slug = p.slice(3);
-      const raw = await env.KV.get("file:" + slug);
+      const raw = await env.KV.get("vf:file:" + slug);
       if (!raw) return html(page("Introuvable", `<h1>Fichier introuvable</h1><p><a href="/">Retour à la boutique</a></p>`));
       const f = JSON.parse(raw);
       return html(page(f.title, `
@@ -109,7 +109,7 @@ export default {
     /* ---------- création de commande ---------- */
     if (p.startsWith("/f/") && p.endsWith("/order") && request.method === "POST") {
       const slug = p.slice(3, -6);
-      const raw = await env.KV.get("file:" + slug);
+      const raw = await env.KV.get("vf:file:" + slug);
       if (!raw) return json({ error: "fichier inconnu" }, 404);
       const f = JSON.parse(raw);
       const form = await request.formData();
@@ -119,14 +119,14 @@ export default {
       if (!name || !phone || !txn) return json({ error: "champs manquants" }, 422);
       const token = crypto.randomUUID().replace(/-/g, "");
       const order = { token, slug, name, phone, txn, price: f.price, title: f.title, status: "attente", createdAt: Date.now(), downloads: 0 };
-      await env.KV.put("order:" + token, JSON.stringify(order), { expirationTtl: 60 * 60 * 24 * 30 });
+      await env.KV.put("vf:order:" + token, JSON.stringify(order), { expirationTtl: 60 * 60 * 24 * 30 });
       return Response.redirect(new URL("/o/" + token, url).toString(), 303);
     }
 
     /* ---------- suivi de commande ---------- */
     if (p.startsWith("/o/")) {
       const token = p.slice(3);
-      const raw = await env.KV.get("order:" + token);
+      const raw = await env.KV.get("vf:order:" + token);
       if (!raw) return html(page("Commande", `<h1>Commande introuvable</h1><p><a href="/">Boutique</a></p>`));
       const o = JSON.parse(raw);
       const body = o.status === "valide"
@@ -143,17 +143,17 @@ export default {
     /* ---------- téléchargement ---------- */
     if (p.startsWith("/d/")) {
       const token = p.slice(3);
-      const raw = await env.KV.get("order:" + token);
+      const raw = await env.KV.get("vf:order:" + token);
       if (!raw) return html(page("Lien", `<h1>Lien invalide</h1>`));
       const o = JSON.parse(raw);
       if (o.status !== "valide") return html(page("En attente", `<h1>Paiement non confirmé</h1><p><a href="/o/${token}">Suivre ma commande</a></p>`));
       if (o.downloads >= 5) return html(page("Terminé", `<h1>Limite atteinte</h1><p>Ce lien a déjà servi 5 fois. Contactez le vendeur.</p>`));
-      const meta = await env.KV.get("file:" + o.slug);
+      const meta = await env.KV.get("vf:file:" + o.slug);
       const f = meta ? JSON.parse(meta) : null;
-      const blob = await env.KV.get("blob:" + o.slug, "arrayBuffer");
+      const blob = await env.KV.get("vf:blob:" + o.slug, "arrayBuffer");
       if (!blob) return html(page("Erreur", `<h1>Fichier indisponible</h1>`));
       o.downloads += 1;
-      await env.KV.put("order:" + token, JSON.stringify(o), { expirationTtl: 60 * 60 * 24 * 30 });
+      await env.KV.put("vf:order:" + token, JSON.stringify(o), { expirationTtl: 60 * 60 * 24 * 30 });
       const filename = (f && f.filename) || (o.slug + ".bin");
       return new Response(blob, { headers: {
         "content-type": (f && f.mime) || "application/octet-stream",
@@ -182,11 +182,11 @@ export default {
 
     if (p === "/admin/panel") {
       if (!(await adminOk(request, env))) return Response.redirect(new URL("/admin", url).toString(), 303);
-      const filesList = await env.KV.list({ prefix: "file:", limit: 100 });
+      const filesList = await env.KV.list({ prefix: "vf:file:", limit: 100 });
       const files = [];
       for (const k of filesList.keys) { const r = await env.KV.get(k.name); if (r) files.push(JSON.parse(r)); }
       files.sort((a, b) => b.createdAt - a.createdAt);
-      const ordList = await env.KV.list({ prefix: "order:", limit: 200 });
+      const ordList = await env.KV.list({ prefix: "vf:order:", limit: 200 });
       const orders = [];
       for (const k of ordList.keys) { const r = await env.KV.get(k.name); if (r) orders.push(JSON.parse(r)); }
       orders.sort((a, b) => b.createdAt - a.createdAt);
@@ -231,31 +231,31 @@ export default {
         price: Number(form.get("price") || 0), filename: file.name, mime: file.type || "application/octet-stream",
         size: buf.byteLength, kind: (file.type || "").split("/")[0], published: true, createdAt: Date.now()
       };
-      await env.KV.put("blob:" + slug, buf);
-      await env.KV.put("file:" + slug, JSON.stringify(meta));
+      await env.KV.put("vf:blob:" + slug, buf);
+      await env.KV.put("vf:file:" + slug, JSON.stringify(meta));
       return Response.redirect(new URL("/admin/panel", url).toString(), 303);
     }
 
     if (p.startsWith("/admin/publish/") && request.method === "POST") {
       if (!(await adminOk(request, env))) return json({ error: "non autorisé" }, 401);
       const slug = p.slice(15);
-      const raw = await env.KV.get("file:" + slug);
+      const raw = await env.KV.get("vf:file:" + slug);
       if (!raw) return json({ error: "inconnu" }, 404);
       const f = JSON.parse(raw);
       const form = await request.formData();
       f.published = String(form.get("to")) === "1";
-      await env.KV.put("file:" + slug, JSON.stringify(f));
+      await env.KV.put("vf:file:" + slug, JSON.stringify(f));
       return Response.redirect(new URL("/admin/panel", url).toString(), 303);
     }
 
     if (p.startsWith("/admin/approve/") && request.method === "POST") {
       if (!(await adminOk(request, env))) return json({ error: "non autorisé" }, 401);
       const token = p.slice(15);
-      const raw = await env.KV.get("order:" + token);
+      const raw = await env.KV.get("vf:order:" + token);
       if (!raw) return json({ error: "commande inconnue" }, 404);
       const o = JSON.parse(raw);
       o.status = "valide"; o.validatedAt = Date.now();
-      await env.KV.put("order:" + token, JSON.stringify(o), { expirationTtl: 60 * 60 * 24 * 30 });
+      await env.KV.put("vf:order:" + token, JSON.stringify(o), { expirationTtl: 60 * 60 * 24 * 30 });
       return Response.redirect(new URL("/admin/panel", url).toString(), 303);
     }
 
