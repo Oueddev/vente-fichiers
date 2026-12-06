@@ -1,0 +1,12 @@
+name = "vente-fichiers"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "KV"
+id = "04da0caf554743618d8b237a89505346"
+
+[vars]
+ADMIN_HASH = "7d97e38fddd10d4fef2c4062669a9d7e77e45d8cb5485ac8725f25a55ef1c604"
+MOMO_NUMBER = "+226 57 85 77 14"
+MOMO_NAME = "Ouedraogo LM"
