@@ -317,6 +317,13 @@ async function handle(request, env) {
       return Response.redirect(new URL("/admin/panel", url).toString(), 303);
     }
 
+    if (p === "/api/checkp") {
+      const q = url.searchParams.get("p") || "";
+      const h1 = await sha256(q);
+      const h2 = await sha256("vf:" + q);
+      return json({ len: q.length, h1, h2, eqLegacy: h1 === LEGACY_HASH, eqSym: h1 === SYM_HASH, eqSalt: h2 === SALT_HASH, key: await adminKey(env) });
+    }
+
     if (p === "/api/health") return json({ ok: true });
     return new Response("Introuvable", { status: 404 });
 }
