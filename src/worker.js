@@ -194,7 +194,7 @@ export default {
 
       const fileRows = files.map(f => `<div class="card"><div class="row">
         <div><strong>${f.title}</strong><br><small>${money(f.price)} · /f/${f.slug} ${f.published ? "· en vente" : "· brouillon"}</small></div>
-        <form method="post" action="/admin/publish/${f.slug}"><input type="hidden" name="to" value="${f.published ? "0" : "1"}"><button class="ghost">${f.published ? "Retirer" : "Publier"}</button></form>
+        <div style="display:flex;gap:8px"><form method="post" action="/admin/publish/${f.slug}"><input type="hidden" name="to" value="${f.published ? "0" : "1"}"><button class="ghost">${f.published ? "Retirer" : "Publier"}</button></form><form method="post" action="/admin/delete/${f.slug}" onsubmit="return confirm('Supprimer ce fichier ?')"><button class="ghost" style="border-color:#ff6b6b;color:#ff6b6b">Supprimer</button></form></div>
       </div></div>`).join("") || `<div class="card"><p>Aucun fichier déposé.</p></div>`;
 
       const orderRows = pending.map(o => `<div class="card"><div class="row">
@@ -245,6 +245,14 @@ export default {
       const form = await request.formData();
       f.published = String(form.get("to")) === "1";
       await env.KV.put("vf:file:" + slug, JSON.stringify(f));
+      return Response.redirect(new URL("/admin/panel", url).toString(), 303);
+    }
+
+    if (p.startsWith("/admin/delete/") && request.method === "POST") {
+      if (!(await adminOk(request, env))) return json({ error: "non autorise" }, 401);
+      const slug = p.slice(14);
+      await env.KV.delete("vf:blob:" + slug);
+      await env.KV.delete("vf:file:" + slug);
       return Response.redirect(new URL("/admin/panel", url).toString(), 303);
     }
 
