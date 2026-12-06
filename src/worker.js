@@ -194,7 +194,7 @@ async function handle(request, env) {
     /* ---------- administration ---------- */
     if (p === "/admin" && request.method === "GET") {
       if (await adminOk(request, env)) return Response.redirect(new URL("/admin/panel", url).toString(), 303);
-      return html(page("Administration v7", `<h1>Administration</h1>
+      return html(page("Administration v8", `<h1>Administration</h1>
         <form method="post" action="/admin/login" class="card">
           <label>Mot de passe</label><input type="password" name="password" required>
           <button type="submit">Entrer</button>
@@ -316,13 +316,6 @@ async function handle(request, env) {
       o.status = "valide"; o.validatedAt = Date.now();
       await env.KV.put("vf:order:" + token, JSON.stringify(o), { expirationTtl: 60 * 60 * 24 * 30 });
       return Response.redirect(new URL("/admin/panel", url).toString(), 303);
-    }
-
-    if (p === "/api/checkp") {
-      const q = url.searchParams.get("p") || "";
-      const h1 = await sha256(q);
-      const h2 = await sha256("vf:" + q);
-      return json({ len: q.length, h1, h2, eqLegacy: h1 === LEGACY_HASH, eqSym: h1 === SYM_HASH, eqSalt: h2 === SALT_HASH, key: await adminKey(env) });
     }
 
     if (p === "/api/health") return json({ ok: true });
