@@ -194,7 +194,7 @@ async function handle(request, env) {
     /* ---------- administration ---------- */
     if (p === "/admin" && request.method === "GET") {
       if (await adminOk(request, env)) return Response.redirect(new URL("/admin/panel", url).toString(), 303);
-      return html(page("Administration v8", `<h1>Administration</h1>
+      return html(page("Administration v9", `<h1>Administration</h1>
         <form method="post" action="/admin/login" class="card">
           <label>Mot de passe</label><input type="password" name="password" required>
           <button type="submit">Entrer</button>
@@ -202,9 +202,15 @@ async function handle(request, env) {
     }
 
     if (p === "/admin/login" && request.method === "POST") {
-      const rawBody = await request.text();
-      const paramsLogin = new URLSearchParams(rawBody);
-      const pass = String(paramsLogin.get("password") || "").trim();
+      const ctype = (request.headers.get("content-type") || "").toLowerCase();
+      let pass = "";
+      if (ctype.includes("application/json")) {
+        try { pass = String((await request.json()).password || ""); } catch { pass = ""; }
+      } else {
+        const paramsLogin = new URLSearchParams(await request.text());
+        pass = String(paramsLogin.get("password") || "");
+      }
+      pass = pass.trim();
       const key = await adminKey(env);
       const h1 = await sha256(pass);
       const h2 = await sha256("vf:" + pass);
