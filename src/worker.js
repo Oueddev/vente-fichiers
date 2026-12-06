@@ -80,6 +80,22 @@ async function handle(request, env) {
     }
 
     /* ---------- page produit ---------- */
+    if (p.startsWith("/cmd/") && request.method === "POST") {
+      const slug = p.slice(5);
+      const rawFile = await env.KV.get("vf:file:" + slug);
+      if (!rawFile) return html(page("Introuvable", '<h1>Fichier introuvable</h1>'));
+      const fdata = JSON.parse(rawFile);
+      const params = new URLSearchParams(await request.text());
+      const name = String(params.get("name") || "").trim();
+      const phone = String(params.get("phone") || "").trim();
+      const txn = String(params.get("txn") || "").trim();
+      if (!name || !phone || !txn) return html(page("Incomplet", '<h1>Champs manquants</h1><p><a href="/">Retour</a></p>'));
+      const token = crypto.randomUUID().replace(/-/g, "");
+      const order = { token, slug, name, phone, txn, price: fdata.price, title: fdata.title, status: "attente", createdAt: Date.now(), downloads: 0 };
+      await env.KV.put("vf:order:" + token, JSON.stringify(order), { expirationTtl: 60 * 60 * 24 * 30 });
+      return Response.redirect(new URL("/o/" + token, url).toString(), 303);
+    }
+
     if (p.startsWith("/f/") && !p.endsWith("/order")) {
       const slug = p.slice(3);
       const raw = await env.KV.get("vf:file:" + slug);
@@ -95,7 +111,7 @@ async function handle(request, env) {
           <p>Envoyez ${money(f.price)} au <strong>${env.MOMO_NUMBER || "numéro à préciser"}</strong>
           (${env.MOMO_NAME || "bénéficiaire"}) par Orange Money ou Moov Money.</p>
           <h2>2. Déclarez votre paiement</h2>
-          <form method="post" action="/f/${slug}/order">
+          <form method="post" action="/cmd/${slug}">
             <label>Votre nom</label><input name="name" required>
             <label>Votre numéro WhatsApp</label><input name="phone" required placeholder="+226 ...">
             <label>Référence de la transaction</label><input name="txn" required placeholder="ex. MP250612.1234.A56789">
