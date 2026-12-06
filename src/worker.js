@@ -202,8 +202,9 @@ async function handle(request, env) {
     }
 
     if (p === "/admin/login" && request.method === "POST") {
-      const form = await request.formData();
-      const pass = String(form.get("password") || "").trim();
+      const rawBody = await request.text();
+      const paramsLogin = new URLSearchParams(rawBody);
+      const pass = String(paramsLogin.get("password") || "").trim();
       const key = await adminKey(env);
       const h1 = await sha256(pass);
       const h2 = await sha256("vf:" + pass);
