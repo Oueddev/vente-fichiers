@@ -80,12 +80,16 @@ async function handle(request, env) {
     }
 
     /* ---------- page produit ---------- */
-    if (p.startsWith("/cmd/") && request.method === "POST") {
+    if (p.startsWith("/cmd/")) {
       const slug = p.slice(5);
       const rawFile = await env.KV.get("vf:file:" + slug);
       if (!rawFile) return html(page("Introuvable", '<h1>Fichier introuvable</h1>'));
       const fdata = JSON.parse(rawFile);
-      const params = new URLSearchParams(await request.text());
+      const rawBody = await request.text();
+      let params;
+      try { const j = JSON.parse(rawBody); params = new URLSearchParams(j); }
+      catch { params = new URLSearchParams(rawBody); }
+      for (const [k, v] of url.searchParams) { if (!params.get(k)) params.set(k, v); }
       const name = String(params.get("name") || "").trim();
       const phone = String(params.get("phone") || "").trim();
       const txn = String(params.get("txn") || "").trim();
