@@ -194,7 +194,7 @@ async function handle(request, env) {
     /* ---------- administration ---------- */
     if (p === "/admin" && request.method === "GET") {
       if (await adminOk(request, env)) return Response.redirect(new URL("/admin/panel", url).toString(), 303);
-      return html(page("Administration", `<h1>Administration</h1>
+      return html(page("Administration v7", `<h1>Administration</h1>
         <form method="post" action="/admin/login" class="card">
           <label>Mot de passe</label><input type="password" name="password" required>
           <button type="submit">Entrer</button>
